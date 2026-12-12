@@ -1,0 +1,13 @@
+# Signing keys: never commit these
+*.jks
+*.keystore
+keys/
+*signing-key*.txt
+
+# Build output and downloaded tools
+android/build/
+android/dist/
+android/tools/
+*.apk
+*.aab
+*.apks

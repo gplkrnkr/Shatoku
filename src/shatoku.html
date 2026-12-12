@@ -1,0 +1,450 @@
+<title>Ṣaṭoku</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Mukta:wght@400;500;600&family=Spline+Sans+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: one narrow training column — controls, the grid as the hero, pad, then a small logbook */
+:root{
+  --paper:#f3f5f9; --cell:#ffffff; --ink:#1b2232; --muted:#5a6377; --line:#cdd3df; --thick:#1b2232;
+  --accent:#2b56cf; --peer:#e8eefc; --sel:#c9d8fb; --same:#dbe5fd;
+  --err:#c4362b; --errbg:#fbe2df; --mark:#f0b235; --markbg:#fdf0d2; --ok:#1f8a5b;
+  --f-display:"Baloo 2", "Mukta", system-ui, sans-serif;
+  --f-body:"Mukta", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-digit:"Spline Sans Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#10131a; --cell:#181c26; --ink:#e5e9f1; --muted:#98a1b4; --line:#2d3444; --thick:#c3cbdc;
+  --accent:#86a3ff; --peer:#1e2535; --sel:#2b3a5e; --same:#243150;
+  --err:#ff7f73; --errbg:#3b2020; --mark:#e3a73a; --markbg:#3a2f17; --ok:#5fd09a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#10131a; --cell:#181c26; --ink:#e5e9f1; --muted:#98a1b4; --line:#2d3444; --thick:#c3cbdc;
+  --accent:#86a3ff; --peer:#1e2535; --sel:#2b3a5e; --same:#243150;
+  --err:#ff7f73; --errbg:#3b2020; --mark:#e3a73a; --markbg:#3a2f17; --ok:#5fd09a; color-scheme:dark}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5}
+.wrap{max-width:460px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+h1{font-family:var(--f-display);font-weight:800;font-size:2.3rem;letter-spacing:-.01em;margin:0;text-wrap:balance;line-height:1}
+.san{margin:2px 0 0;font:600 1rem var(--f-display);color:var(--accent)}
+.about{margin:0;font-size:.9rem;color:var(--muted);max-width:60ch}
+.sub{margin:4px 0 0;color:var(--muted);font-size:.9rem}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.seg{display:flex;border:1.5px solid var(--thick);border-radius:8px;overflow:hidden}
+.seg button{font:600 .85rem var(--f-body);background:transparent;color:var(--ink);border:0;padding:7px 14px;cursor:pointer}
+.seg button+button{border-left:1.5px solid var(--thick)}
+.seg button[aria-pressed="true"]{background:var(--thick);color:var(--paper)}
+.timer{font:600 1.4rem var(--f-digit);font-variant-numeric:tabular-nums}
+.board{display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(6,1fr);border:2.5px solid var(--thick);border-radius:6px;overflow:hidden;width:100%;max-width:100%;aspect-ratio:1;background:var(--cell);user-select:none;-webkit-user-select:none}
+.cell{position:relative;display:flex;align-items:center;justify-content:center;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--cell);cursor:pointer;font:500 clamp(1.4rem,6.5vw,2rem) var(--f-digit);color:var(--accent);padding:0;outline:none;border-top:0;border-left:0;min-width:0;min-height:0}
+.cell.br{border-right:2.5px solid var(--thick)} .cell.bb{border-bottom:2.5px solid var(--thick)}
+.cell.lc{border-right:0} .cell.lr{border-bottom:0}
+.cell.given{color:var(--ink);font-weight:600}
+.cell.peer{background:var(--peer)} .cell.same{background:var(--same)}
+.cell.sel{background:var(--sel)}
+.cell.hunit{background:var(--markbg)} .cell.htarget{box-shadow:inset 0 0 0 3px var(--mark)}
+.cell.hpair{box-shadow:inset 0 0 0 3px var(--accent)}
+.cell.bad{color:var(--err)} .cell.bad.given{background:var(--errbg)}
+.cell.wrong{background:var(--errbg)}
+.cell:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
+.notes{position:absolute;inset:3px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);font:500 clamp(.55rem,2.3vw,.75rem) var(--f-digit);color:var(--muted)}
+.notes span{display:flex;align-items:center;justify-content:center}
+.msg{min-height:2.9em;font-size:.92rem;color:var(--muted);padding:8px 12px;border-left:3px solid var(--line)}
+.msg.hint{border-color:var(--mark);color:var(--ink)} .msg.win{border-color:var(--ok);color:var(--ink)} .msg.errm{border-color:var(--err);color:var(--ink)}
+.pad{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.pad button,.actions button{font:600 1.25rem var(--f-digit);background:var(--cell);color:var(--ink);border:1.5px solid var(--line);border-radius:8px;padding:10px 0;cursor:pointer}
+.pad button:active{background:var(--sel)}
+.tools{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.boardwrap{position:relative}
+.ov{position:absolute;inset:2.5px;width:calc(100% - 5px);height:calc(100% - 5px);pointer-events:none;overflow:visible}
+.ov-line{stroke:var(--mark);stroke-width:7;stroke-linecap:round;opacity:.85;fill:none}
+.ov-line.thin{stroke-width:4;opacity:.75}
+.ov-src{fill:none;stroke:var(--mark);stroke-width:5}
+.ov-x{stroke:var(--err);stroke-width:5;stroke-linecap:round;fill:none;opacity:.8}
+.ov-target{fill:none;stroke:var(--ok);stroke-width:6}
+.ov-ghost{fill:var(--ok);font:600 52px var(--f-digit);text-anchor:middle;dominant-baseline:central;opacity:.6}
+.ov-pair{fill:none;stroke:var(--accent);stroke-width:6}
+.ov-cand{fill:var(--accent);font:600 30px var(--f-digit);text-anchor:middle;dominant-baseline:central}
+.ov-small{fill:var(--err);font:600 22px var(--f-digit);text-anchor:middle;dominant-baseline:central}
+.assistbar{height:4px;border-radius:2px;background:var(--line);overflow:hidden;margin-top:-10px}
+.assistbar span{display:block;height:100%;width:0;background:var(--mark)}
+@media (prefers-reduced-motion:no-preference){
+  .ov-line{stroke-dasharray:1000;stroke-dashoffset:1000;animation:ovdraw .6s ease-out forwards}
+  .ov-target{transform-box:fill-box;transform-origin:center;animation:ovpulse 1.4s ease-in-out infinite}}
+@keyframes ovdraw{to{stroke-dashoffset:0}}
+@keyframes ovpulse{50%{transform:scale(1.12);opacity:.55}}
+.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tools button,.actions button{font:600 .9rem var(--f-body);background:var(--cell);color:var(--ink);border:1.5px solid var(--line);border-radius:8px;padding:10px 6px;cursor:pointer}
+.tools button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.actions .primary{background:var(--thick);color:var(--paper);border-color:var(--thick)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h2{font-family:var(--f-display);font-weight:600;font-size:1.05rem;margin:8px 0 6px;letter-spacing:-.01em}
+.log{width:100%;border-collapse:collapse;font-size:.88rem}
+.log th{text-align:left;font-weight:600;color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;padding:4px 6px;border-bottom:1.5px solid var(--thick)}
+.log td{padding:6px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.log td.t{font-family:var(--f-digit);font-size:.82rem}
+.base{color:var(--muted);font-size:.85rem;margin:6px 0 0}
+ol.routine{margin:0;padding-left:1.3em;font-size:.9rem;display:flex;flex-direction:column;gap:3px}
+.keys{color:var(--muted);font-size:.8rem;margin:0}
+@media (prefers-reduced-motion:no-preference){.cell{transition:background .12s}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Ṣaṭoku</h1>
+    <p class="san">षट् · six</p>
+    <p class="sub">6×6 grid. Every row, column and 2×3 box holds 1–6 once. All puzzles solve by logic, no guessing.</p>
+  </header>
+
+  <div class="bar">
+    <div class="seg" id="seg" aria-label="Difficulty">
+      <button data-level="easy" aria-pressed="false">Easy</button>
+      <button data-level="medium" aria-pressed="true">Medium</button>
+      <button data-level="hard" aria-pressed="false">Hard</button>
+      <button data-level="extreme" aria-pressed="false">Extreme</button>
+    </div>
+    <div class="timer" id="timer" aria-live="off">0:00</div>
+  </div>
+
+  <div class="boardwrap">
+    <div class="board" id="board" role="grid" aria-label="Sudoku grid"></div>
+    <svg class="ov" id="ov" viewBox="0 0 600 600" aria-hidden="true"></svg>
+  </div>
+  <div class="assistbar" id="abarwrap" hidden><span id="abar"></span></div>
+
+  <div class="msg" id="msg">Start with a band pass: for each number 1–6, check the three horizontal bands.</div>
+
+  <div class="pad" id="pad"></div>
+  <div class="tools">
+    <button id="erase">Erase</button>
+    <button id="notes" aria-pressed="false">Notes: off</button>
+    <button id="assist" aria-pressed="false">Assist: off</button>
+  </div>
+  <div class="actions">
+    <button id="hint">Hint</button>
+    <button id="restart">Restart</button>
+    <button id="new" class="primary">New puzzle</button>
+  </div>
+  <p class="keys">Keyboard: 1–6 to enter, Backspace to erase, arrows to move, N for notes, H for hint.</p>
+
+  <section>
+    <h2>Logbook</h2>
+    <table class="log">
+      <thead><tr><th>Level</th><th>Solved</th><th>Best (no hints)</th><th>Last 5</th></tr></thead>
+      <tbody id="logbody"></tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>The routine</h2>
+    <ol class="routine">
+      <li>Band pass: for each number, use the 2-row bands to pin it in the other box.</li>
+      <li>Stack pass: in each 3-box column stack, find the column a number has left.</li>
+      <li>Sweep any row, column or box with 4 or 5 filled.</li>
+      <li>Stuck? Go back to step 1. Pairs only as a last resort.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>About</h2>
+    <p class="about">Ṣaṭoku takes its name from ṣaṭ (षट्), Sanskrit for six. Free, offline, no ads, no accounts, and no data leaves your phone. Inspired by the daily 6×6 puzzles on LinkedIn. Not affiliated with LinkedIn.</p>
+  </section>
+</div>
+
+<script>
+(function(){
+const ROWS=[],COLS=[],BOXES=[];
+for(let r=0;r<6;r++){ROWS.push([0,1,2,3,4,5].map(c=>r*6+c));}
+for(let c=0;c<6;c++){COLS.push([0,1,2,3,4,5].map(r=>r*6+c));}
+for(let b=0;b<6;b++){const br=Math.floor(b/2)*2,bc=(b%2)*3,u=[];for(let r=br;r<br+2;r++)for(let c=bc;c<bc+3;c++)u.push(r*6+c);BOXES.push(u);}
+const boxOf=i=>Math.floor(Math.floor(i/6)/2)*2+Math.floor((i%6)/3);
+const PEERS=[];
+for(let i=0;i<36;i++){const s=new Set([...ROWS[Math.floor(i/6)],...COLS[i%6],...BOXES[boxOf(i)]]);s.delete(i);PEERS.push([...s]);}
+const ALL=126;
+const pop=m=>{let c=0;while(m){m&=m-1;c++;}return c;};
+const digits=m=>[1,2,3,4,5,6].filter(d=>m&(1<<d));
+function cands(g,i){if(g[i])return 0;let m=ALL;for(const p of PEERS[i])if(g[p])m&=~(1<<g[p]);return m;}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+function countSol(g,limit){
+  let best=-1,bm=0,bc=7;
+  for(let i=0;i<36;i++)if(!g[i]){const m=cands(g,i),c=pop(m);if(c===0)return 0;if(c<bc){bc=c;best=i;bm=m;}}
+  if(best<0)return 1;
+  let total=0;
+  for(const d of digits(bm)){g[best]=d;total+=countSol(g,limit-total);g[best]=0;if(total>=limit)break;}
+  return total;
+}
+function fill(g){
+  const i=g.indexOf(0);if(i<0)return true;
+  for(const d of shuffle([1,2,3,4,5,6]))if(cands(g,i)&(1<<d)){g[i]=d;if(fill(g))return true;g[i]=0;}
+  return false;
+}
+const UNITS=[...BOXES,...ROWS,...COLS];
+const UNIT_NAME=k=>k<6?"box":k<12?"row "+(k-5):"column "+(k-11);
+// One elimination step beyond singles: locked numbers (box→line, line→box) and naked pairs.
+function advancedStep(g,m){
+  const has=(i,d)=>!g[i]&&(m[i]&(1<<d));
+  for(let b=0;b<6;b++)for(let d=1;d<=6;d++){
+    const s=BOXES[b].filter(i=>has(i,d));if(s.length<2)continue;
+    const r=Math.floor(s[0]/6),c=s[0]%6;
+    if(s.every(i=>Math.floor(i/6)===r)){const t=ROWS[r].filter(i=>boxOf(i)!==b&&has(i,d));
+      if(t.length){t.forEach(i=>m[i]&=~(1<<d));return {kind:"point",d,cells:s,unit:ROWS[r],line:"row "+(r+1),elim:t};}}
+    if(s.every(i=>i%6===c)){const t=COLS[c].filter(i=>boxOf(i)!==b&&has(i,d));
+      if(t.length){t.forEach(i=>m[i]&=~(1<<d));return {kind:"point",d,cells:s,unit:COLS[c],line:"column "+(c+1),elim:t};}}
+  }
+  for(let k=6;k<18;k++){const u=UNITS[k];for(let d=1;d<=6;d++){
+    const s=u.filter(i=>has(i,d));if(s.length<2)continue;const b=boxOf(s[0]);
+    if(!s.every(i=>boxOf(i)===b))continue;
+    const t=BOXES[b].filter(i=>!u.includes(i)&&has(i,d));
+    if(t.length){t.forEach(i=>m[i]&=~(1<<d));return {kind:"claim",d,cells:s,unit:BOXES[b],line:UNIT_NAME(k),elim:t};}
+  }}
+  for(let k=0;k<18;k++){const u=UNITS[k],two=u.filter(i=>!g[i]&&pop(m[i])===2);
+    for(let a=0;a<two.length;a++)for(let b=a+1;b<two.length;b++){
+      const mk=m[two[a]];if(m[two[b]]!==mk)continue;
+      const t=u.filter(i=>i!==two[a]&&i!==two[b]&&!g[i]&&(m[i]&mk));
+      if(t.length){t.forEach(i=>m[i]&=~mk);return {kind:"pair",ds:digits(mk),cells:[two[a],two[b]],unit:u,line:UNIT_NAME(k),elim:t};}
+    }}
+  return null;
+}
+function logicSolve(p,adv){
+  const g=p.slice(),m=g.map((v,i)=>v?0:cands(g,i));
+  const place=(i,d)=>{g[i]=d;m[i]=0;for(const q of PEERS[i])m[q]&=~(1<<d);};
+  for(;;){
+    let prog=false;
+    for(let i=0;i<36;i++)if(!g[i]){if(!m[i])return false;if(pop(m[i])===1){place(i,digits(m[i])[0]);prog=true;}}
+    for(const u of UNITS)for(let d=1;d<=6;d++){if(u.some(i=>g[i]===d))continue;const s=u.filter(i=>m[i]&(1<<d));if(s.length===1){place(s[0],d);prog=true;}}
+    if(prog)continue;
+    if(!adv||!advancedStep(g,m))break;
+  }
+  return g.every(x=>x);
+}
+function generate(level){
+  const target={easy:18,medium:14,hard:11,extreme:8}[level];
+  const adv=level==="extreme",tries={easy:6,medium:6,hard:25,extreme:1500}[level];
+  let best=null,bestScore=-1;
+  for(let t=0;t<tries;t++){
+    const sol=new Array(36).fill(0);fill(sol);
+    const p=sol.slice();let n=36;
+    for(const i of shuffle([...Array(36).keys()])){
+      if(n<=target)break;
+      const v=p[i];p[i]=0;
+      if(countSol(p.slice(),2)!==1||!logicSolve(p,adv)){p[i]=v;}else n--;
+    }
+    // Extreme must need pairs or locked numbers; singles alone must not crack it.
+    const score=(36-n)+(adv&&!logicSolve(p,false)?100:0);
+    if(score>bestScore){bestScore=score;best={puzzle:p,solution:sol};}
+    if((n<=target||adv)&&(!adv||score>=100))break;
+  }
+  return best;
+}
+
+// ---------- state ----------
+const S={level:"medium",puzzle:null,solution:null,cur:[],notes:[],sel:null,noteMode:false,start:0,elapsed:0,done:false,hints:0,hl:null,ov:null,timerId:null,assist:false,lastMove:Date.now(),autoShown:false};
+function touch(){S.lastMove=Date.now();S.autoShown=false;S.ov=null;}
+const $=id=>document.getElementById(id);
+const board=$("board"),msg=$("msg");
+
+function store(){try{return JSON.parse(localStorage.getItem("msg-gym-stats"))||{};}catch(e){return {};}}
+function save(st){try{localStorage.setItem("msg-gym-stats",JSON.stringify(st));}catch(e){}}
+const fmt=s=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+
+function setMsg(text,kind){msg.textContent=text;msg.className="msg"+(kind?" "+kind:"");}
+
+function newGame(){
+  const g=generate(S.level);
+  S.puzzle=g.puzzle;S.solution=g.solution;S.cur=g.puzzle.slice();S.notes=new Array(36).fill(0);
+  S.sel=null;S.done=false;S.hints=0;S.hl=null;touch();
+  setMsg("Start with a band pass: for each number 1–6, check the three horizontal bands.");
+  startTimer();render();
+}
+function restart(){S.cur=S.puzzle.slice();S.notes=new Array(36).fill(0);S.done=false;S.hints=0;S.hl=null;touch();setMsg("Puzzle reset. Timer restarted.");startTimer();render();}
+function startTimer(){clearInterval(S.timerId);S.start=Date.now();S.elapsed=0;$("timer").textContent="0:00";
+  S.timerId=setInterval(()=>{if(S.done)return;S.elapsed=Math.floor((Date.now()-S.start)/1000);$("timer").textContent=fmt(S.elapsed);},500);}
+
+// ---------- board ----------
+const cells=[];
+for(let i=0;i<36;i++){
+  const b=document.createElement("button");b.className="cell";b.id="c"+i;
+  const r=Math.floor(i/6),c=i%6;
+  if(c===2)b.classList.add("br"); if(c===5)b.classList.add("lc");
+  if(r===1||r===3)b.classList.add("bb"); if(r===5)b.classList.add("lr");
+  b.setAttribute("aria-label","Row "+(r+1)+", column "+(c+1));
+  b.addEventListener("click",()=>{S.sel=i;render();});
+  board.appendChild(b);cells.push(b);
+}
+function render(){
+  const conflict=new Set();
+  for(let i=0;i<36;i++)if(S.cur[i])for(const p of PEERS[i])if(S.cur[p]===S.cur[i]){conflict.add(i);}
+  const selV=S.sel!=null?S.cur[S.sel]:0;
+  for(let i=0;i<36;i++){
+    const el=cells[i],v=S.cur[i];
+    el.classList.toggle("given",!!S.puzzle[i]);
+    el.classList.toggle("sel",S.sel===i);
+    el.classList.toggle("peer",S.sel!=null&&S.sel!==i&&PEERS[S.sel].includes(i));
+    el.classList.toggle("same",!!selV&&S.sel!==i&&v===selV);
+    el.classList.toggle("bad",conflict.has(i));
+    el.classList.toggle("hpair",!!S.hl&&!!S.hl.cells&&S.hl.cells.includes(i));
+    el.classList.toggle("hunit",!!S.hl&&S.hl.unit.includes(i)&&S.hl.cell!==i&&!(S.hl.cells&&S.hl.cells.includes(i)));
+    el.classList.toggle("htarget",!!S.hl&&S.hl.cell===i);
+    el.classList.toggle("wrong",!!(S.hl&&S.hl.wrong&&S.hl.cell===i));
+    if(v){el.textContent=v;}
+    else if(S.notes[i]){el.innerHTML='<span class="notes">'+[1,2,3,4,5,6].map(d=>"<span>"+(S.notes[i]&(1<<d)?d:"")+"</span>").join("")+"</span>";}
+    else el.textContent="";
+  }
+  drawOv();
+}
+
+function enter(d){
+  if(S.sel==null||S.done||S.puzzle[S.sel])return;
+  S.hl=null;touch();
+  if(S.noteMode){if(S.cur[S.sel])return;S.notes[S.sel]^=(1<<d);}
+  else{
+    S.cur[S.sel]=S.cur[S.sel]===d?0:d;
+    if(S.cur[S.sel]){S.notes[S.sel]=0;for(const p of PEERS[S.sel])S.notes[p]&=~(1<<d);}
+  }
+  render();checkWin();
+}
+function erase(){if(S.sel==null||S.done||S.puzzle[S.sel])return;S.cur[S.sel]=0;S.notes[S.sel]=0;S.hl=null;touch();render();}
+
+function checkWin(){
+  if(!S.cur.every((v,i)=>v===S.solution[i]))return;
+  S.done=true;S.elapsed=Math.floor((Date.now()-S.start)/1000);$("timer").textContent=fmt(S.elapsed);
+  const st=store(),k=S.level,e=st[k]||{count:0,best:null,recent:[]};
+  e.count++;e.recent=[(S.hints?S.elapsed+"h":String(S.elapsed))].concat(e.recent).slice(0,5);
+  let pb=false;if(!S.hints&&(e.best==null||S.elapsed<e.best)){e.best=S.elapsed;pb=true;}
+  st[k]=e;save(st);renderLog();
+  setMsg("Solved in "+fmt(S.elapsed)+(S.hints?" with "+S.hints+" hint"+(S.hints>1?"s":"")+".":".")+(pb?" New best for "+k+".":"")+" Hit New puzzle for the next rep.","win");
+}
+
+// ---------- hints ----------
+const NAMES={0:"box",1:"row",2:"column"};
+function computeHint(){
+  const wrong=[];for(let i=0;i<36;i++)if(S.cur[i]&&S.cur[i]!==S.solution[i])wrong.push(i);
+  if(wrong.length){const i=wrong[0];
+    return {hl:{cell:i,unit:[],wrong:true},ov:{type:"wrong",cell:i},kind:"errm",
+      text:"Row "+(Math.floor(i/6)+1)+", column "+(i%6+1)+" is wrong. Clear it, then redo the band pass for that number."};}
+  const g=S.cur,m=g.map((v,i)=>v?0:cands(g,i));
+  const findSingle=()=>{
+    const groups=[BOXES,ROWS,COLS];
+    for(let t=0;t<3;t++)for(const u of groups[t])for(let d=1;d<=6;d++){
+      if(u.some(i=>g[i]===d))continue;
+      const s=u.filter(i=>m[i]&(1<<d));
+      if(s.length===1)return {cell:s[0],unit:u,d,t};
+    }
+    for(let i=0;i<36;i++)if(!g[i]&&pop(m[i])===1)return {cell:i,unit:PEERS[i],d:digits(m[i])[0],t:3};
+    return null;
+  };
+  let s=findSingle();
+  if(s){
+    const text=s.t===0
+      ? "Band/stack logic: in the highlighted box, "+s.d+" has only one open cell. The orange lines show the "+s.d+"s that block every other cell."
+      : s.t===3
+      ? "Count what's missing: the outlined cell's row, column and box already use five numbers. Only "+s.d+" fits."
+      : "Scan the highlighted "+NAMES[s.t]+": it still needs a "+s.d+", and only one cell can take it. The orange lines show what blocks the rest.";
+    return {hl:{cell:s.cell,unit:s.unit},ov:{type:s.t===3?"naked":"single",cell:s.cell,d:s.d,unit:s.unit},text,kind:"hint"};}
+  // No single yet: find the elimination(s) that open one up, and explain the first.
+  const chain=[];
+  while(chain.length<20){const e=advancedStep(g,m);if(!e)break;chain.push(e);s=findSingle();if(s)break;}
+  if(!chain.length)return {none:true,kind:"hint",text:"No logical move found from here. Check for a wrong entry or pencil mark."};
+  const e=chain[0],target=(chain.length===1&&s)?s:null;
+  let text;
+  if(e.kind==="pair") text="Pair: the two blue cells in "+e.line+" can only be "+e.ds[0]+" or "+e.ds[1]+". So "+e.ds[0]+" and "+e.ds[1]+" are off for every other cell in that "+e.line.split(" ")[0]+" (red crosses).";
+  else if(e.kind==="point") text="Locked number: inside its box, "+e.d+" can only sit in the blue cells, all in "+e.line+". So "+e.d+" can't go anywhere else in "+e.line+" (red crosses).";
+  else text="Locked number: in "+e.line+", "+e.d+" can only sit in the blue cells, all in one box. So no other cell in that box can take "+e.d+" (red crosses).";
+  text+=target?" Use that, and the green cell is forced.":" Use that, then look again. It opens the next move.";
+  return {hl:{cells:e.cells,unit:e.unit,cell:target?target.cell:null},ov:{type:"adv",e,target},text,kind:"hint"};
+}
+function hint(auto){
+  if(S.done)return;
+  S.autoShown=true;
+  const h=computeHint();
+  if(h.none){setMsg((auto?"Assist: ":"")+h.text,h.kind);return;}
+  S.hl=h.hl;S.ov=h.ov;S.sel=null;S.hints++;
+  setMsg((auto?"Assist: ":"")+h.text,h.kind);render();
+}
+
+// ---------- hint graphics ----------
+const ov=$("ov"),NS="http://www.w3.org/2000/svg";
+const cx=i=>(i%6+.5)*100,cy=i=>(Math.floor(i/6)+.5)*100,dist=(a,b)=>Math.hypot(cx(a)-cx(b),cy(a)-cy(b));
+function svg(tag,at){const e=document.createElementNS(NS,tag);for(const k in at)e.setAttribute(k,at[k]);ov.appendChild(e);return e;}
+const line=(a,b,cls)=>svg("line",{x1:cx(a),y1:cy(a),x2:cx(b),y2:cy(b),class:cls});
+const ring=(i,cls)=>svg("circle",{cx:cx(i),cy:cy(i),r:38,class:cls});
+function cross(i,k){const x=cx(i),y=cy(i);svg("path",{d:"M"+(x-k)+" "+(y-k)+"L"+(x+k)+" "+(y+k)+"M"+(x+k)+" "+(y-k)+"L"+(x-k)+" "+(y+k),class:"ov-x"});}
+const label=(x,y,t,cls)=>{svg("text",{x,y,class:cls}).textContent=t;};
+function drawOv(){
+  ov.textContent="";
+  const o=S.ov,g=S.cur;if(!o||!S.hl)return;
+  if(o.type==="wrong"){cross(o.cell,26);return;}
+  if(o.type==="single"){
+    const by=new Map();
+    for(const x of o.unit){if(x===o.cell||g[x])continue;
+      const b=PEERS[x].find(p=>g[p]===o.d);if(b==null)continue;
+      if(!by.has(b))by.set(b,[]);by.get(b).push(x);}
+    for(const [b,xs] of by){
+      const far=xs.reduce((f,x)=>dist(b,x)>dist(b,f)?x:f,xs[0]);
+      line(b,far,"ov-line");ring(b,"ov-src");xs.forEach(x=>cross(x,14));}
+  } else if(o.type==="naked"){
+    for(let d=1;d<=6;d++){if(d===o.d)continue;
+      const ps=PEERS[o.cell].filter(p=>g[p]===d);if(!ps.length)continue;
+      const near=ps.reduce((n,p)=>dist(o.cell,p)<dist(o.cell,n)?p:n,ps[0]);
+      line(o.cell,near,"ov-line thin");ring(near,"ov-src");}
+  } else if(o.type==="adv"){
+    const e=o.e;
+    e.cells.forEach(i=>{ring(i,"ov-pair");label(cx(i),cy(i),e.kind==="pair"?e.ds.join(" "):String(e.d),"ov-cand");});
+    (e.elim||[]).forEach(i=>{if(g[i])return;cross(i,14);label(cx(i)+28,cy(i)-26,e.kind==="pair"?e.ds.join(""):String(e.d),"ov-small");});
+    if(o.target){ring(o.target.cell,"ov-target");label(cx(o.target.cell),cy(o.target.cell),"?","ov-ghost");}
+    return;
+  }
+  ring(o.cell,"ov-target");label(cx(o.cell),cy(o.cell),String(o.d),"ov-ghost");
+}
+
+// ---------- assist mode ----------
+const ASSIST_MS=10000;
+function setAssist(on){
+  S.assist=on;try{localStorage.setItem("msg-gym-assist",on?"1":"0");}catch(e){}
+  const b=$("assist");b.setAttribute("aria-pressed",on);b.textContent="Assist: "+(on?"on":"off");
+  $("abarwrap").hidden=!on;S.lastMove=Date.now();S.autoShown=false;
+}
+$("assist").addEventListener("click",()=>{setAssist(!S.assist);
+  setMsg(S.assist?"Assist on. If you don't place a number for 10 seconds, the board draws the next move.":"Assist off.");});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)S.lastMove=Date.now();});
+setInterval(()=>{
+  if(!S.assist||S.done||!S.puzzle)return;
+  const f=Math.min(1,(Date.now()-S.lastMove)/ASSIST_MS);
+  $("abar").style.width=(S.autoShown?100:f*100)+"%";
+  if(f>=1&&!S.autoShown&&!document.hidden)hint(true);
+},150);
+
+// ---------- controls ----------
+const pad=$("pad");
+for(let d=1;d<=6;d++){const b=document.createElement("button");b.textContent=d;b.setAttribute("aria-label","Enter "+d);b.addEventListener("click",()=>enter(d));pad.appendChild(b);}
+$("erase").addEventListener("click",erase);
+function toggleNotes(){S.noteMode=!S.noteMode;const b=$("notes");b.setAttribute("aria-pressed",S.noteMode);b.textContent="Notes: "+(S.noteMode?"on":"off");}
+$("notes").addEventListener("click",toggleNotes);
+$("hint").addEventListener("click",()=>hint(false));
+$("restart").addEventListener("click",restart);
+$("new").addEventListener("click",newGame);
+$("seg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.level=b.dataset.level;
+  document.querySelectorAll("#seg button").forEach(x=>x.setAttribute("aria-pressed",x===b));newGame();});
+document.addEventListener("keydown",e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  const k=e.key;
+  if(/^[1-6]$/.test(k)){enter(+k);e.preventDefault();}
+  else if(k==="Backspace"||k==="Delete"||k==="0"){erase();e.preventDefault();}
+  else if(k==="n"||k==="N")toggleNotes();
+  else if(k==="h"||k==="H")hint(false);
+  else if(k.startsWith("Arrow")){
+    let i=S.sel==null?0:S.sel;const r=Math.floor(i/6),c=i%6;
+    if(k==="ArrowUp"&&r>0)i-=6; if(k==="ArrowDown"&&r<5)i+=6; if(k==="ArrowLeft"&&c>0)i--; if(k==="ArrowRight"&&c<5)i++;
+    S.sel=i;render();e.preventDefault();
+  }
+});
+
+function renderLog(){
+  const st=store();
+  $("logbody").innerHTML=["easy","medium","hard","extreme"].map(k=>{const e=st[k]||{count:0,best:null,recent:[]};
+    const rec=e.recent.length?e.recent.map(x=>{const h=String(x).endsWith("h");const s=parseInt(x,10);return fmt(s)+(h?"*":"");}).join(" · "):"–";
+    return "<tr><td>"+k[0].toUpperCase()+k.slice(1)+"</td><td>"+e.count+"</td><td class='t'>"+(e.best!=null?fmt(e.best):"–")+"</td><td class='t'>"+rec+"</td></tr>";}).join("");
+}
+renderLog();
+try{setAssist(localStorage.getItem("msg-gym-assist")==="1");}catch(e){setAssist(false);}
+newGame();
+})();
+</script>

@@ -1,0 +1,79 @@
+ṢAṬOKU · GOOGLE PLAY LISTING KIT
+Paste each block into the matching Play Console field.
+
+==================================================
+1. STORE LISTING (Grow users > Store presence > Main store listing)
+==================================================
+
+App name (max 30):
+Ṣaṭoku: 6x6 Sudoku Trainer
+
+Short description (max 80):
+Get faster at 6x6 Sudoku with hints that draw the logic right on the board.
+
+Full description (max 4000):
+Ṣaṭoku (Shatoku) is a 6x6 Sudoku trainer built to make you a faster, sharper solver. The name comes from ṣaṭ (षट्), Sanskrit for six.
+
+Every puzzle is freshly generated on your phone, has exactly one solution, and can be solved by pure logic. No guessing, ever.
+
+WHY ṢAṬOKU
+• Unlimited 6x6 puzzles across four levels: Easy, Medium, Hard and Extreme
+• Extreme puzzles need real technique: pairs and locked numbers, not just singles
+• Hints that teach: each hint names the technique and highlights the cells involved
+• Assist mode: if you're stuck for 10 seconds, the board draws the next move with lines, rings and crosses so you can see why it works
+• Notes (pencil marks) for harder puzzles
+• Timer and logbook with your best time and last five solves for each level
+• Light and dark themes that follow your phone
+
+THE ROUTINE IT TRAINS
+1. Band pass: use the 2-row bands to pin each number
+2. Stack pass: find the column a number has left in each stack
+3. Sweep any row, column or box with 4 or 5 filled
+4. Stuck? Go back to step 1. Pairs only as a last resort
+
+PRIVATE BY DESIGN
+Ṣaṭoku works fully offline. No ads, no accounts, no tracking, and no internet permission. Your logbook stays on your phone.
+
+Made as a hobby project by a puzzle fan who wanted to get faster at daily 6x6 Sudoku.
+
+==================================================
+2. GRAPHICS
+==================================================
+App icon: icon-512.png
+Feature graphic: feature-1024x500.png
+Phone screenshots (upload in this order): shot1.png, shot2.png, shot3.png, shot4.png
+
+==================================================
+3. APP DETAILS
+==================================================
+App or game: Game
+Category: Puzzle
+Tags (suggested): Puzzle, Logic, Number, Sudoku, Offline
+Contact email: your developer email (required, shown publicly)
+Privacy policy URL: the public link to the Ṣaṭoku privacy policy page (see your Claude artifact; share it as "anyone with the link" first)
+
+==================================================
+4. APP CONTENT (Policy > App content)
+==================================================
+Privacy policy: paste the public link above
+Ads: No, my app does not contain ads
+App access: All functionality is available without special access
+Content rating (IARC questionnaire): Category "Puzzle / Game"; answer No to violence, sexuality, language, controlled substances, gambling, user interaction, sharing location, digital purchases. Expected rating: Everyone / 3+
+Target audience: 13 and over (picking under-13 age groups pulls in the extra Families policy rules)
+News app: No
+Data safety:
+  - Does your app collect or share any of the required user data types? No
+  - (Result: "No data collected", "No data shared")
+Government app: No
+Financial features: None
+Health: None
+
+==================================================
+5. RELEASE
+==================================================
+Upload: Shatoku.aab (version 1.0, version code 1)
+Package name: in.shatoku.app (permanent)
+Play App Signing: accept Google's default (Google holds the app signing key; your file is the upload key)
+Track: Closed testing first. Invite 15-20 testers by email list, keep at least 12 opted in for 14 days, then apply for production.
+Release notes (1.0):
+First release. Unlimited 6x6 puzzles, four levels, technique hints and Assist mode.
