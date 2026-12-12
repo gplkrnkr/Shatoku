@@ -9,7 +9,7 @@ The name comes from **ṣaṭ (षट्)**, Sanskrit for six.
   <img src="store/screenshots/shot3.png" width="200" alt="An Extreme locked-number hint in dark mode">
 </p>
 
-**Play in your browser:** https://gplkrnkr.github.io/shatoku/
+**Play in your browser:** https://gplkrnkr.github.io/Shatoku/
 
 ## What it does
 
